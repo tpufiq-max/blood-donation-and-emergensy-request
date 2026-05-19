@@ -1,0 +1,236 @@
+{
+  "info": {
+    "name": "Blood Donation & Emergency Request API",
+    "description": "Collection for the BloodBank API. Set `baseUrl` and run Login first; the test script saves `token` to the collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+      }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@blood.com\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.token) {",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"Admin@123\",\n  \"newPassword\": \"NewPass@123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/change-password", "host": ["{{baseUrl}}"], "path": ["auth", "change-password"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donors",
+      "item": [
+        {
+          "name": "List donors",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/donors", "host": ["{{baseUrl}}"], "path": ["donors"] }
+          }
+        },
+        {
+          "name": "Create donor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Donor\",\n  \"bloodGroup\": \"O+\",\n  \"phone\": \"9876543210\",\n  \"email\": \"donor@example.com\",\n  \"age\": 28\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/donors", "host": ["{{baseUrl}}"], "path": ["donors"] }
+          }
+        },
+        {
+          "name": "Approve donor",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"approved\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/donors/:id/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["donors", ":id", "status"],
+              "variable": [{ "key": "id", "value": "" }]
+            }
+          }
+        },
+        {
+          "name": "Log donation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/donors/:id/log-donation",
+              "host": ["{{baseUrl}}"],
+              "path": ["donors", ":id", "log-donation"],
+              "variable": [{ "key": "id", "value": "" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock",
+      "item": [
+        {
+          "name": "List stock",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/stock", "host": ["{{baseUrl}}"], "path": ["stock"] }
+          }
+        },
+        {
+          "name": "Create stock entry (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodGroup\": \"O+\",\n  \"availableUnits\": 20,\n  \"lowStockThreshold\": 10\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/stock", "host": ["{{baseUrl}}"], "path": ["stock"] }
+          }
+        },
+        {
+          "name": "Increment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"units\": 5\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/stock/:id/increment",
+              "host": ["{{baseUrl}}"],
+              "path": ["stock", ":id", "increment"],
+              "variable": [{ "key": "id", "value": "" }]
+            }
+          }
+        },
+        {
+          "name": "Decrement",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"units\": 2\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/stock/:id/decrement",
+              "host": ["{{baseUrl}}"],
+              "path": ["stock", ":id", "decrement"],
+              "variable": [{ "key": "id", "value": "" }]
+            }
+          }
+        },
+        {
+          "name": "History",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/stock/history/all?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["stock", "history", "all"],
+              "query": [{ "key": "limit", "value": "50" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Requests",
+      "item": [
+        {
+          "name": "List requests (priority sorted)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/requests", "host": ["{{baseUrl}}"], "path": ["requests"] }
+          }
+        },
+        {
+          "name": "Create critical request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Patient ABC\",\n  \"hospitalName\": \"City Hospital\",\n  \"bloodGroup\": \"O+\",\n  \"units\": 2,\n  \"priority\": \"Critical\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/requests", "host": ["{{baseUrl}}"], "path": ["requests"] }
+          }
+        },
+        {
+          "name": "Approve request (atomic stock decrement)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Approved\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/requests/:id/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["requests", ":id", "status"],
+              "variable": [{ "key": "id", "value": "" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        { "name": "Overview", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/stats/overview", "host": ["{{baseUrl}}"], "path": ["stats", "overview"] } } },
+        { "name": "Requests per day", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/stats/requests-per-day", "host": ["{{baseUrl}}"], "path": ["stats", "requests-per-day"] } } },
+        { "name": "Stock by group", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/stats/stock-by-group", "host": ["{{baseUrl}}"], "path": ["stats", "stock-by-group"] } } },
+        { "name": "Request status breakdown", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/stats/request-status-breakdown", "host": ["{{baseUrl}}"], "path": ["stats", "request-status-breakdown"] } } }
+      ]
+    }
+  ]
+}

@@ -1,28 +1,68 @@
-const express = require("express");
+import express from "express";
+import rateLimit from "express-rate-limit";
+import { body } from "express-validator";
+
+import {
+  login,
+  register,
+  me,
+  changePassword,
+  updateMe,
+} from "../controllers/authController.js";
+import { protect, requireRole } from "../middleware/auth.js";
+import { validate } from "../middleware/validate.js";
+
 const router = express.Router();
-const User = require("../models/User");
-const bcrypt = require("bcryptjs");
 
-// change password
-router.post("/change-password", async (req, res) => {
-  try {
-    const { username, oldPassword, newPassword } = req.body;
-
-    const user = await User.findOne({ username });
-    if (!user) return res.status(404).json({ error: "User not found" });
-
-    const ok = await bcrypt.compare(oldPassword, user.password);
-    if (!ok) return res.status(400).json({ error: "Old password incorrect" });
-
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
-    await user.save();
-
-    res.json({ message: "Password updated" });
-
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// Tighter rate-limit on login to deter brute force
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many login attempts. Try again later." },
 });
 
-module.exports = router;
+router.post(
+  "/login",
+  loginLimiter,
+  [
+    body("email").isEmail().withMessage("Valid email required"),
+    body("password").isString().notEmpty().withMessage("Password required"),
+  ],
+  validate,
+  login
+);
+
+router.post(
+  "/register",
+  protect,
+  requireRole("admin"),
+  [
+    body("name").isString().trim().notEmpty(),
+    body("email").isEmail(),
+    body("password").isLength({ min: 6 }).withMessage("Password must be 6+ chars"),
+    body("role").optional().isIn(["admin", "hospital", "staff"]),
+    body("bloodType")
+      .optional({ nullable: true })
+      .isIn(["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]),
+  ],
+  validate,
+  register
+);
+
+router.get("/me", protect, me);
+router.patch("/me", protect, updateMe);
+
+router.post(
+  "/change-password",
+  protect,
+  [
+    body("oldPassword").isString().notEmpty(),
+    body("newPassword").isLength({ min: 6 }).withMessage("New password must be 6+ chars"),
+  ],
+  validate,
+  changePassword
+);
+
+export default router;

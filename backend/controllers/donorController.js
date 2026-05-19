@@ -1,60 +1,77 @@
 import Donor from "../models/donorModel.js";
+import { ApiError, asyncHandler } from "../utils/ApiError.js";
 
-// GET DONORS
-export const getDonors = async (req, res) => {
-  try {
-    const q = req.query.q || "";
-    const filter = q ? { name: { $regex: q, $options: "i" } } : {};
+/**
+ * GET /api/donors?q=&bloodGroup=&status=
+ */
+export const getDonors = asyncHandler(async (req, res) => {
+  const { q = "", bloodGroup, status } = req.query;
+  const filter = {};
+  if (q) filter.name = { $regex: q.trim(), $options: "i" };
+  if (bloodGroup && bloodGroup !== "All") filter.bloodGroup = bloodGroup;
+  if (status) filter.status = status;
 
-    const donors = await Donor.find(filter).sort({ createdAt: -1 });
-    res.json(donors);
-  } catch (error) {
-    res.status(500).json({ message: "Error fetching donors" });
+  const donors = await Donor.find(filter).sort({ createdAt: -1 });
+  res.json(donors);
+});
+
+/**
+ * POST /api/donors
+ */
+export const addDonor = asyncHandler(async (req, res) => {
+  const donor = await Donor.create(req.body);
+  res.status(201).json(donor);
+});
+
+/**
+ * PUT /api/donors/:id
+ */
+export const updateDonor = asyncHandler(async (req, res) => {
+  const donor = await Donor.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true,
+  });
+  if (!donor) throw new ApiError(404, "Donor not found");
+  res.json(donor);
+});
+
+/**
+ * DELETE /api/donors/:id
+ */
+export const deleteDonor = asyncHandler(async (req, res) => {
+  const donor = await Donor.findByIdAndDelete(req.params.id);
+  if (!donor) throw new ApiError(404, "Donor not found");
+  res.json({ success: true });
+});
+
+/**
+ * PUT /api/donors/:id/status
+ */
+export const updateDonorStatus = asyncHandler(async (req, res) => {
+  const { status } = req.body;
+  if (!["pending", "approved", "rejected"].includes(status)) {
+    throw new ApiError(400, "Invalid status");
   }
-};
+  const donor = await Donor.findByIdAndUpdate(
+    req.params.id,
+    { status },
+    { new: true }
+  );
+  if (!donor) throw new ApiError(404, "Donor not found");
+  res.json(donor);
+});
 
-// ADD DONOR
-export const addDonor = async (req, res) => {
-  try {
-    const donor = await Donor.create(req.body);
-    res.status(201).json(donor);
-  } catch (error) {
-    res.status(500).json({ message: "Error creating donor" });
-  }
-};
+/**
+ * POST /api/donors/:id/log-donation
+ * Records that the donor has donated; updates lastDonationDate + totalDonations.
+ */
+export const logDonation = asyncHandler(async (req, res) => {
+  const donor = await Donor.findById(req.params.id);
+  if (!donor) throw new ApiError(404, "Donor not found");
 
-// UPDATE DONOR
-export const updateDonor = async (req, res) => {
-  try {
-    const donor = await Donor.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-    });
-    res.json(donor);
-  } catch (error) {
-    res.status(500).json({ message: "Error updating donor" });
-  }
-};
+  donor.lastDonationDate = new Date();
+  donor.totalDonations = (donor.totalDonations || 0) + 1;
+  await donor.save();
 
-// DELETE DONOR
-export const deleteDonor = async (req, res) => {
-  try {
-    await Donor.findByIdAndDelete(req.params.id);
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ message: "Error deleting donor" });
-  }
-};
-
-// UPDATE STATUS
-export const updateDonorStatus = async (req, res) => {
-  try {
-    const donor = await Donor.findByIdAndUpdate(
-      req.params.id,
-      { status: req.body.status },
-      { new: true }
-    );
-    res.json(donor);
-  } catch (error) {
-    res.status(500).json({ message: "Error updating status" });
-  }
-};
+  res.json(donor);
+});
